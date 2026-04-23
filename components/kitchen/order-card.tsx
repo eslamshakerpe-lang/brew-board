@@ -32,7 +32,7 @@ export function OrderCard({ order }: OrderCardProps) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[color:var(--accent)]">
-            Table {order.tableNumber}
+            {order.serviceType === "dine-in" ? `Table ${order.tableNumber}` : "Takeaway"}
           </p>
           <h3 className="mt-2 text-2xl font-semibold">New Kitchen Ticket</h3>
           <p className="mt-1 text-sm text-[color:var(--muted)]">
@@ -75,7 +75,7 @@ export function OrderCard({ order }: OrderCardProps) {
           disabled={submitting}
           className="rounded-2xl bg-[color:var(--success)] px-5 py-3 font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? "Completing..." : "Mark Completed"}
+          {submitting ? "Completing..." : "Mark Completed & Archive"}
         </button>
       </div>
 

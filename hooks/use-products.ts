@@ -11,9 +11,12 @@ export function useProducts() {
 
   useEffect(() => {
     try {
+      setLoading(true);
+
       const unsubscribe = subscribeToProducts(
         (nextProducts) => {
           setProducts(nextProducts);
+          setError(null);
           setLoading(false);
         },
         (message) => {

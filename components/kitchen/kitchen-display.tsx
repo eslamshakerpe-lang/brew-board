@@ -15,7 +15,7 @@ export function KitchenDisplay() {
       <PageIntro
         eyebrow="Chef View"
         title="Keep the barista line moving in real time."
-        description="Watch incoming tickets appear instantly with Firestore listeners, track table numbers, and clear completed orders from the active kitchen board."
+        description="Watch incoming tickets appear instantly with Firestore listeners, track dine-in tables or takeaway orders, and archive completed tickets while automatically freeing tables."
       />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -49,4 +49,3 @@ export function KitchenDisplay() {
     </section>
   );
 }
-

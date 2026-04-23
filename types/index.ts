@@ -3,13 +3,16 @@ export type Product = {
   name: string;
   price: number;
   imageUrl: string;
-  storagePath?: string;
   createdAt?: Date | null;
 };
 
 export type CartItem = Product & {
   quantity: number;
 };
+
+export type ServiceType = "takeaway" | "dine-in";
+
+export type OrderStatus = "active" | "completed" | "canceled";
 
 export type OrderItem = {
   productId: string;
@@ -21,10 +24,47 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
-  tableNumber: string;
+  sessionId: string;
+  serviceType: ServiceType;
+  tableId?: string;
+  tableNumber?: string;
   items: OrderItem[];
-  status: "active" | "completed";
+  status: OrderStatus;
   total: number;
   createdAt?: Date | null;
+  updatedAt?: Date | null;
+  completedAt?: Date | null;
+  canceledAt?: Date | null;
 };
 
+export type TableStatus = "available" | "occupied";
+
+export type TableRecord = {
+  id: string;
+  number: number;
+  label: string;
+  enabled: boolean;
+  status: TableStatus;
+  sessionId?: string;
+  activeOrderId?: string;
+  occupiedAt?: Date | null;
+  updatedAt?: Date | null;
+};
+
+export type TableSettings = {
+  tableCount: number;
+};
+
+export type SalesLineItem = {
+  productId: string;
+  name: string;
+  quantity: number;
+  revenue: number;
+};
+
+export type DailySummary = {
+  dateKey: string;
+  totalSales: number;
+  completedOrders: number;
+  itemsSold: SalesLineItem[];
+};

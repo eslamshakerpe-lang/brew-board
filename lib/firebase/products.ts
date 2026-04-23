@@ -1,4 +1,3 @@
-import { FirebaseError } from "firebase/app";
 import {
   addDoc,
   collection,
@@ -15,7 +14,6 @@ import { toDate } from "@/lib/firebase/mappers";
 import { Product } from "@/types";
 
 const PRODUCTS_COLLECTION = "products";
-const EXPECTED_PROJECT_ID = "eslam-54b77";
 const MAX_DATA_URL_LENGTH = 700_000;
 
 function loadImageElement(src: string) {
@@ -46,7 +44,7 @@ async function compressImageToDataUrl(file: File) {
     throw new Error("Unable to create a canvas context for image compression.");
   }
 
-  const maxDimension = 480;
+  const maxDimension = 720;
   const largestSide = Math.max(image.width, image.height);
   const scale = largestSide > maxDimension ? maxDimension / largestSide : 1;
 
@@ -55,10 +53,10 @@ async function compressImageToDataUrl(file: File) {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
   const attempts = [
-    { format: "image/webp", quality: 0.78 },
-    { format: "image/webp", quality: 0.62 },
-    { format: "image/jpeg", quality: 0.58 },
-    { format: "image/jpeg", quality: 0.42 },
+    { format: "image/webp", quality: 0.85 },
+    { format: "image/webp", quality: 0.75 },
+    { format: "image/jpeg", quality: 0.7 },
+    { format: "image/jpeg", quality: 0.6 },
   ] as const;
 
   for (const attempt of attempts) {
@@ -68,35 +66,7 @@ async function compressImageToDataUrl(file: File) {
     }
   }
 
-  throw new Error(
-    "The compressed image is still too large for Firestore. Please choose a smaller image.",
-  );
-}
-
-function logProductError(error: unknown, details: Record<string, unknown>) {
-  if (error instanceof FirebaseError) {
-    console.error("[firebase/products] Firestore request failed", {
-      code: error.code,
-      message: error.message,
-      customData: error.customData,
-      ...details,
-    });
-    return;
-  }
-
-  if (error instanceof Error) {
-    console.error("[firebase/products] Unexpected product error", {
-      message: error.message,
-      stack: error.stack,
-      ...details,
-    });
-    return;
-  }
-
-  console.error("[firebase/products] Unknown product error", {
-    error,
-    ...details,
-  });
+  throw new Error("The image is too large even after compression.");
 }
 
 export function subscribeToProducts(
@@ -117,10 +87,9 @@ export function subscribeToProducts(
 
         return {
           id: item.id,
-          name: data.name || "Untitled product",
+          name: String(data.name ?? "Untitled product"),
           price: Number(data.price ?? 0),
-          imageUrl: data.imageUrl || "",
-          storagePath: data.storagePath || "",
+          imageUrl: String(data.imageUrl ?? ""),
           createdAt: toDate(data.createdAt),
         } satisfies Product;
       });
@@ -128,12 +97,7 @@ export function subscribeToProducts(
       callback(nextProducts);
     },
     (error) => {
-      logProductError(error, {
-        action: "subscribe",
-        collection: PRODUCTS_COLLECTION,
-        projectId: database.app.options.projectId,
-        location: "nam5",
-      });
+      console.error("[firebase/products] subscribeToProducts failed:", error);
       onError?.(error.message);
     },
   );
@@ -145,52 +109,14 @@ export async function createProduct(payload: {
   imageFile: File;
 }) {
   const database = requireFirestore();
-  const projectId = database.app.options.projectId;
+  const imageUrl = await compressImageToDataUrl(payload.imageFile);
 
-  if (projectId !== EXPECTED_PROJECT_ID) {
-    throw new Error(
-      `Firebase project mismatch. Expected "${EXPECTED_PROJECT_ID}" but got "${projectId ?? "undefined"}".`,
-    );
-  }
-
-  try {
-    const imageUrl = await compressImageToDataUrl(payload.imageFile);
-
-    const documentRef = await addDoc(collection(database, PRODUCTS_COLLECTION), {
-      name: payload.name.trim(),
-      price: payload.price,
-      imageUrl,
-      storagePath: "",
-      createdAt: serverTimestamp(),
-    });
-
-    console.info("[firebase/products] Product synced to Firestore", {
-      id: documentRef.id,
-      collection: PRODUCTS_COLLECTION,
-      projectId,
-      location: "nam5",
-    });
-  } catch (error) {
-    logProductError(error, {
-      action: "create",
-      collection: PRODUCTS_COLLECTION,
-      projectId,
-      location: "nam5",
-      online: typeof navigator !== "undefined" ? navigator.onLine : "unknown",
-      imageName: payload.imageFile.name,
-      imageSize: payload.imageFile.size,
-    });
-
-    if (error instanceof FirebaseError) {
-      throw new Error(`Firestore write failed: ${error.code} - ${error.message}`);
-    }
-
-    if (error instanceof Error) {
-      throw error;
-    }
-
-    throw new Error("Unable to create product in Firestore.");
-  }
+  await addDoc(collection(database, PRODUCTS_COLLECTION), {
+    name: payload.name.trim(),
+    price: payload.price,
+    imageUrl,
+    createdAt: serverTimestamp(),
+  });
 }
 
 export async function updateProductPrice(productId: string, price: number) {
