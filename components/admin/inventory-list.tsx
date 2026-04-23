@@ -39,7 +39,7 @@ export function InventoryList({ products }: InventoryListProps) {
     try {
       setBusyId(product.id);
       setError(null);
-      await deleteProduct(product.id, product.storagePath);
+      await deleteProduct(product.id);
     } catch (caughtError) {
       const message =
         caughtError instanceof Error ? caughtError.message : "Unable to delete product.";
